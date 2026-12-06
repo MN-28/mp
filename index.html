@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My money plan</title>
+<meta name="theme-color" content="#1f6f86">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<style>
+:root{--bg:#f4f7f8;--card:#fff;--ink:#16262c;--mut:#5d6f76;--acc:#1f6f86;--good:#177a4b;--bad:#c0392b;--line:#dbe4e7;--chip:#e6f0f3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181b;--card:#19262a;--ink:#e8f0f2;--mut:#9fb2b9;--acc:#6cc0d8;--good:#5fd69a;--bad:#ff8a7a;--line:#2b3b40;--chip:#243338}}
+:root[data-theme="dark"]{--bg:#10181b;--card:#19262a;--ink:#e8f0f2;--mut:#9fb2b9;--acc:#6cc0d8;--good:#5fd69a;--bad:#ff8a7a;--line:#2b3b40;--chip:#243338}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:10px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+header b{font-size:15px}header span{font-size:22px;font-weight:700}
+main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 8px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.big{text-align:center}.big .n{font-size:40px;font-weight:800}.big .s{color:var(--mut);font-size:14px}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row small{display:block;color:var(--mut);font-size:12px}
+.row .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=number]{width:96px;font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.tot{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button,.reset{font:inherit;font-size:13px;padding:7px 10px;border-radius:20px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+.chips button.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.note{color:var(--mut);font-size:12.5px;margin:8px 0 0}
+.reset{width:100%;border-radius:10px;margin-top:4px}
+</style></head><body>
+<header><b>Left each month</b><span id="hl">£0.00</span></header>
+<main>
+<div class="card big"><div class="s">After everything below</div><div class="n" id="left">£0.00</div><div class="s" id="leftw"></div></div>
+
+<div class="card"><h2>Set aside each week</h2>
+<div id="aside"></div>
+<p class="note">Move these amounts out of your pay each week (into a Monzo pot, for example) and the rest is yours to spend.</p></div>
+
+<div class="card"><h2>Money in</h2><div id="inc"></div></div>
+
+<div class="card"><h2>Subscriptions</h2><div id="subs"></div>
+<p class="note" id="subsnote"></p></div>
+
+<div class="card"><h2>Uni fees</h2><div id="uni"></div></div>
+
+<div class="card"><h2>Mum’s Mounjaro (per month)</h2><div id="mj"></div>
+<div class="chips" id="mjchips"></div>
+<p class="note">Tap a price or type your own. Prices are the ones you sent me, assuming one month’s supply.</p></div>
+
+<div class="card"><h2>Everyday spending (monthly)</h2><div id="spend"></div>
+<p class="note">Typical month from your NatWest and Monzo statements (Sep–Oct 2026). Change any number to test a cut.</p></div>
+
+<div class="card"><h2>Charity (per month)</h2><div id="ch"></div></div>
+
+<div class="card"><h2>Savings (per week)</h2><div id="sv"></div><p class="note" id="svnote"></p></div>
+
+<button class="reset" id="reset">Reset all numbers</button>
+<p class="note">Your changes stay on this phone’s browser only. This is a planning aid, not financial advice.</p>
+</main>
+<script>
+var K='moneyplan.v1';
+var SUBS=[['s1','Apple: Snapchat Memories',1.99,1],['s2','Apple: iCloud',2.99,1],['s3','Apple 99p ×3 (iPad, niece)',2.97,1],['s4','Amazon Prime',4.49,1],['s5','JobLeads (cancelling)',4.92,0],['s6','Eva’s classes (every 2 months)',12.5,1],['s7','Google One 200GB (photos)',2.49,1],['s8','Queens Library NY (yearly)',2.92,1],['s9','GoodNotes (yearly)',1.0,1]];
+var SP=[['tr','Transport',106],['sh','Shopping',63],['eo','Eating out',69],['kl','Klarna payments',54],['gr','Groceries',40],['pc','Personal care',7],['en','Entertainment',28],['ot','Other',6],['ca','Cash',150],['pi','Pilates',190]];
+var MJ=[['2.5mg full',179],['2.5mg discount',143.2],['5mg full',199],['5mg discount',159.2]];
+function defaults(){var d={pay:278.96,dad:100,oth:0,ul:2407.3,um:6,ch:25,sv:10,mj:179,subs:{},sp:{}};SUBS.forEach(function(s){d.subs[s[0]]=s[3]});SP.forEach(function(s){d.sp[s[0]]=s[2]});return d}
+var D=defaults();
+try{var sv=JSON.parse(localStorage.getItem(K));if(sv){for(var k in sv){if(k==='subs'||k==='sp'){for(var j in sv[k])D[k][j]=sv[k][j]}else D[k]=sv[k]}}}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
+function f(n){return(n<0?'−':'')+'£'+Math.abs(n).toFixed(2)}
+function $(i){return document.getElementById(i)}
+function num(label,key,grp,sub){var v=grp?D[grp][key]:D[key];return '<div class="row"><div>'+label+(sub?'<small>'+sub+'</small>':'')+'</div><input type="number" inputmode="decimal" step="any" min="0" data-k="'+key+'" '+(grp?'data-g="'+grp+'" ':'')+'value="'+v+'"></div>'}
+function build(){
+$('inc').innerHTML=num('Your pay, per week','pay',0,'3 days a week')+num('From your dad, every 2 weeks','dad')+num('Other regular money, per month','oth',0,'Family transfers have been £220–£270, but they are not guaranteed. Left at £0.')+'<div class="row tot"><div>Money in per month</div><div class="v" id="incT"></div></div>';
+$('subs').innerHTML=SUBS.map(function(s){return '<div class="row"><div>'+s[1]+'<small>'+f(s[2])+' a month</small></div><input type="checkbox" data-s="'+s[0]+'"'+(D.subs[s[0]]?' checked':'')+'></div>'}).join('')+'<div class="row tot"><div>Subscriptions you keep</div><div class="v" id="subT"></div></div>';
+$('uni').innerHTML=num('Still to pay (£)','ul',0,'Fee of £4,940.95 due Jan 2027, minus your £2,533.65 credit (incl. £260 paid 6 Dec)')+num('Months to pay it off','um')+'<div class="row tot"><div>Per month<small id="unidone"></small></div><div class="v" id="uniT"></div></div>';
+$('mj').innerHTML=num('Cost per month (£)','mj');
+$('mjchips').innerHTML=MJ.map(function(m){return '<button data-m="'+m[1]+'">'+m[0]+' '+f(m[1])+'</button>'}).join('');
+$('spend').innerHTML=SP.map(function(s){return num(s[1],s[0],'sp')}).join('')+'<div class="row tot"><div>Everyday total</div><div class="v" id="spT"></div></div>';
+$('ch').innerHTML=num('Charity (£)','ch');$('sv').innerHTML=num('Put aside each week (£)','sv');
+}
+function calc(){
+var inc=D.pay*52/12+D.dad*26/12+D.oth;
+var sub=0,off=0;SUBS.forEach(function(s){if(D.subs[s[0]])sub+=s[2];else off+=s[2]});
+var sp=0;SP.forEach(function(s){sp+=+D.sp[s[0]]||0});
+var uni=D.um>0?D.ul/D.um:0;
+var svm=D.sv*52/12,out=sub+sp+uni+D.ch+D.mj+svm,left=inc-out;
+function w(m){return m*12/52}
+$('incT').textContent=f(inc);$('subT').textContent=f(sub);$('uniT').textContent=f(uni);$('spT').textContent=f(sp);
+var t=f(left);['left','hl'].forEach(function(i){$(i).textContent=t;$(i).className=(i==='left'?'n ':'')+(left<0?'bad':'good')});
+$('leftw').textContent=(left<0?'Short by ':'About ')+f(Math.abs(w(left)))+' a week';
+var rows=[['Subscriptions',sub],['Uni fees',uni],['Mounjaro',D.mj],['Charity',D.ch],['Savings',svm]],tot=sub+uni+D.mj+D.ch+svm;
+$('aside').innerHTML=rows.map(function(r){return '<div class="row"><div>'+r[0]+'<small>'+f(r[1])+' a month</small></div><div class="v">'+f(w(r[1]))+'</div></div>'}).join('')+'<div class="row tot"><div>Total per week<small>'+f(tot)+' a month</small></div><div class="v">'+f(w(tot))+'</div></div>';
+$('svnote').textContent='Keep this up for a year and you will have '+f(D.sv*52)+' saved.';
+$('subsnote').textContent=off>0?'Untick one to see its saving. You are not paying '+f(off)+' a month for the ones unticked.':'Untick one to see how much you would save.';
+var d=new Date();d.setMonth(d.getMonth()+Math.ceil(D.um||0));
+$('unidone').textContent=D.um>0?'Paid off by '+d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'';
+Array.prototype.forEach.call(document.querySelectorAll('#mjchips button'),function(b){b.className=(+b.getAttribute('data-m')===+D.mj)?'on':''});
+}
+build();calc();
+document.addEventListener('input',function(e){var t=e.target,k=t.getAttribute('data-k');if(k){var v=parseFloat(t.value);v=isNaN(v)?0:v;if(t.getAttribute('data-g'))D[t.getAttribute('data-g')][k]=v;else D[k]=v;save();calc()}});
+document.addEventListener('change',function(e){var s=e.target.getAttribute('data-s');if(s){D.subs[s]=e.target.checked?1:0;save();calc()}});
+document.addEventListener('click',function(e){var m=e.target.getAttribute&&e.target.getAttribute('data-m');if(m){D.mj=parseFloat(m);document.querySelector('[data-k="mj"]').value=D.mj;save();calc()}});
+var rt;$('reset').addEventListener('click',function(){var b=$('reset');if(b.getAttribute('data-c')){D=defaults();save();build();calc();b.textContent='Reset all numbers';b.removeAttribute('data-c');clearTimeout(rt)}else{b.setAttribute('data-c','1');b.textContent='Tap again to reset';rt=setTimeout(function(){b.textContent='Reset all numbers';b.removeAttribute('data-c')},3000)}});
+</script><script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script></body></html>
